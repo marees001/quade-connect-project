@@ -1,5 +1,6 @@
 // API client for QUADE CONNECT backend
-const API_BASE = '/api/v1'
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+export const API_BASE = RAW_API_BASE || '/api/v1'
 
 // Token management
 export const tokenManager = {
@@ -1039,6 +1040,8 @@ export const boxOAuthAPI = {
 // ─── WebSocket Helper ────────────────────────────────────────────────────────
 
 const getWsBase = () => {
+  if (RAW_API_BASE.startsWith('https://')) return RAW_API_BASE.replace(/^https:\/\//, 'wss://')
+  if (RAW_API_BASE.startsWith('http://')) return RAW_API_BASE.replace(/^http:\/\//, 'ws://')
   if (typeof window === 'undefined') return 'ws://localhost:8000/api/v1'
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${window.location.host}/api/v1`
@@ -2947,7 +2950,7 @@ export interface WorkflowMilestone {
 export const workflowExtAPI = {
   submitClientProject: async (formData: FormData) => {
     const token = tokenManager.get();
-    const res = await fetch('/api/v1/workflow-ext/client/submit-project', {
+    const res = await fetch(`${API_BASE}/workflow-ext/client/submit-project`, {
       method: 'POST',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
       body: formData,

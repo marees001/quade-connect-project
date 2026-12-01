@@ -57,6 +57,8 @@ class Settings(BaseModel):
     def SQLALCHEMY_DATABASE_URI(self) -> str:
         custom_url = os.getenv("DATABASE_URL")
         if custom_url:
+            if custom_url.startswith("postgres://"):
+                return custom_url.replace("postgres://", "postgresql://", 1)
             return custom_url
         return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
 
@@ -97,11 +99,21 @@ class Settings(BaseModel):
     BOX_ENTERPRISE_ID: str = os.getenv("BOX_ENTERPRISE_ID", "")
     BOX_REDIRECT_URI: str = os.getenv("BOX_REDIRECT_URI", "http://localhost:3000/dashboard/client")
 
-    # CORS (explicit origins only; no wildcards)
+    # CORS (explicit origins only; configurable via BACKEND_CORS_ORIGINS and/or FRONTEND_URL)
     BACKEND_CORS_ORIGINS: List[str] = (
-        ["https://quadeconnect.com"]
-        if APP_ENV == "production"
-        else ["http://localhost:3000", "http://127.0.0.1:3000"]
+        [
+            o.strip().rstrip("/")
+            for o in (
+                os.getenv("BACKEND_CORS_ORIGINS", "")
+                + ("," + os.getenv("FRONTEND_URL", "") if os.getenv("FRONTEND_URL") else "")
+            ).split(",")
+            if o.strip()
+        ]
+        or (
+            ["https://quadeconnect.com"]
+            if APP_ENV == "production"
+            else ["http://localhost:3000", "http://127.0.0.1:3000"]
+        )
     )
 
 settings = Settings()

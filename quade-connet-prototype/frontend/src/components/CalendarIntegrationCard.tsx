@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   Unlink,
 } from 'lucide-react';
-import { tokenManager } from '../lib/api';
+import { API_BASE, tokenManager } from '../lib/api';
 
 interface CalendarConnectionItem {
   id: string;
@@ -41,7 +41,7 @@ const COMMON_TIMEZONES = [
 
 async function calendarFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = tokenManager.get();
-  const res = await fetch(`/api/v1/calendar${path}`, {
+  const res = await fetch(`${API_BASE}/calendar${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
