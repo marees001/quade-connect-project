@@ -1,0 +1,103 @@
+{
+  "uid": "quade-connect-prod",
+  "title": "QUADE CONNECT — Production Telemetry",
+  "tags": ["quade", "fastapi", "production"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "API Latency (p95, seconds)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 0.35 },
+              { "color": "red", "value": 0.5 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"quade_backend\"}[5m])) by (le, handler))",
+          "legendFormat": "{{handler}} (p95)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "HTTP 5xx Error Rate (%)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 5 }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "expr": "100 * (sum(rate(http_requests_total{job=\"quade_backend\",status=~\"5..\"}[5m])) / clamp_min(sum(rate(http_requests_total{job=\"quade_backend\"}[5m])), 0.001))",
+          "legendFormat": "5xx Error %",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "DB Connection Pool & In-Flight Requests",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(http_requests_inprogress{job=\"quade_backend\"})",
+          "legendFormat": "In-Flight DB/API Requests",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Active Users & Request Throughput (RPS)",
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total{job=\"quade_backend\"}[1m])) by (method)",
+          "legendFormat": "{{method}} RPS",
+          "refId": "A"
+        },
+        {
+          "expr": "sum(rate(http_requests_total{job=\"quade_backend\",handler=\"/api/v1/auth/me\"}[5m])) * 60",
+          "legendFormat": "Active Authenticated Sessions/min",
+          "refId": "B"
+        }
+      ]
+    }
+  ]
+}

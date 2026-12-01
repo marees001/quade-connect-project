@@ -1,0 +1,60 @@
+version: "3.9"
+
+# Phase 1 AI RAG Stack:
+# Chat UI -> FastAPI Backend (AI Gateway + RAG Orchestrator) -> PostgreSQL + pgvector & vLLM (Llama 3.3 70B Instruct)
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: quade_pgvector
+    environment:
+      POSTGRES_USER: quade
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-quade_secret}
+      POSTGRES_DB: quade
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgvector_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quade -d quade"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: quade_vllm_llama33
+    command: >
+      --model meta-llama/Llama-3.3-70B-Instruct
+      --tensor-parallel-size ${VLLM_TP_SIZE:-4}
+      --max-model-len 8192
+    ports:
+      - "8001:8000"
+    ipc: host
+    environment:
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  backend:
+    build:
+      context: ./backend
+    container_name: quade_backend_api
+    environment:
+      DATABASE_URL: postgresql+psycopg2://quade:${POSTGRES_PASSWORD:-quade_secret}@postgres:5432/quade
+      VLLM_BASE_URL: http://vllm:8000
+      VLLM_MODEL: meta-llama/Llama-3.3-70B-Instruct
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgvector_data:
