@@ -13,7 +13,8 @@ from app.core.config import settings
 Base = declarative_base()
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_SQLITE_URL = f"sqlite:///{(BACKEND_DIR / 'quade_connect.db').as_posix()}"
+_SQLITE_PATH = Path("/tmp/quade_connect.db") if os.getenv("VERCEL") else (BACKEND_DIR / "quade_connect.db")
+DEFAULT_SQLITE_URL = f"sqlite:///{_SQLITE_PATH.as_posix()}"
 DEFAULT_ASYNC_PG_URL = "postgresql+asyncpg://quade_user:quade_pass@localhost:5432/quade_db"
 
 
