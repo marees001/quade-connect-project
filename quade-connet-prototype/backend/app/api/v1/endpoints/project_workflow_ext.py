@@ -34,9 +34,14 @@ from app.services.notifications import notify_approvers_project_submitted
 
 router = APIRouter(prefix="/workflow-ext", tags=["Project Workflow Extension"])
 
+import tempfile as _tempfile
 S3_BUCKET_NAME = settings.S3_BUCKET or os.getenv("S3_BUCKET", "quadeconnectbucket")
-STORAGE_ROOT = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "cloud_storage", "s3", S3_BUCKET_NAME)
+STORAGE_ROOT = (
+    os.path.join(_tempfile.gettempdir(), "cloud_storage", "s3", S3_BUCKET_NAME)
+    if os.getenv("VERCEL")
+    else os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "cloud_storage", "s3", S3_BUCKET_NAME)
+    )
 )
 os.makedirs(STORAGE_ROOT, exist_ok=True)
 

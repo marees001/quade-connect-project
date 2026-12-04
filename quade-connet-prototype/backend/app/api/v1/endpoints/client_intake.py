@@ -47,8 +47,13 @@ AWS_S3_FILES_CONSOLE = f"https://{AWS_S3_REGION}.console.aws.amazon.com/s3files/
 AWS_ACCESS_KEY_ID = settings.S3_ACCESS_KEY
 AWS_SECRET_ACCESS_KEY = settings.S3_SECRET_KEY
 
-# Local Storage Roots
-STORAGE_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "cloud_storage"))
+# Local Storage Roots (use writable /tmp on Vercel serverless)
+import tempfile as _tempfile
+STORAGE_ROOT = (
+    os.path.join(_tempfile.gettempdir(), "cloud_storage")
+    if os.getenv("VERCEL")
+    else os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "cloud_storage"))
+)
 BOX_LOCAL_ROOT = os.path.join(STORAGE_ROOT, "box")
 S3_LOCAL_ROOT = os.path.join(STORAGE_ROOT, "s3", AWS_S3_BUCKET)
 os.makedirs(BOX_LOCAL_ROOT, exist_ok=True)

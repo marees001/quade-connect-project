@@ -31,9 +31,14 @@ from app.services.notifications import create_notification
 
 router = APIRouter()
 
+import tempfile as _tempfile
 ALLOWED_DRAWING_EXTENSIONS = {".pdf", ".dwg", ".dxf", ".png", ".jpg", ".jpeg"}
-LOCAL_DRAWING_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "cloud_storage", "drawings")
+LOCAL_DRAWING_DIR = (
+    os.path.join(_tempfile.gettempdir(), "cloud_storage", "drawings")
+    if os.getenv("VERCEL")
+    else os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "cloud_storage", "drawings")
+    )
 )
 
 

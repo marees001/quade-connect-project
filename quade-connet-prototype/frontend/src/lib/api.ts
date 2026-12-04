@@ -1,5 +1,8 @@
 // API client for QUADE CONNECT backend
-const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+const _ENV_API_URL = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '')
+const RAW_API_BASE = _ENV_API_URL
+  ? (_ENV_API_URL.endsWith('/api/v1') ? _ENV_API_URL : `${_ENV_API_URL}/api/v1`)
+  : ''
 export const API_BASE = RAW_API_BASE || '/api/v1'
 
 // Token management
