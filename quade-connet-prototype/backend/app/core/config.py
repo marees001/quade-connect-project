@@ -99,13 +99,23 @@ class Settings(BaseModel):
     BOX_ENTERPRISE_ID: str = os.getenv("BOX_ENTERPRISE_ID", "")
     BOX_REDIRECT_URI: str = os.getenv("BOX_REDIRECT_URI", "http://localhost:3000/dashboard/client")
 
-    # CORS (explicit origins only; configurable via BACKEND_CORS_ORIGINS and/or FRONTEND_URL)
+    # CORS (explicit origins only; configurable via BACKEND_CORS_ORIGINS, FRONTEND_URL, or Vercel deployment host)
     BACKEND_CORS_ORIGINS: List[str] = (
         [
             o.strip().rstrip("/")
             for o in (
                 os.getenv("BACKEND_CORS_ORIGINS", "")
                 + ("," + os.getenv("FRONTEND_URL", "") if os.getenv("FRONTEND_URL") else "")
+                + (
+                    ",https://" + os.getenv("VERCEL_PROJECT_PRODUCTION_URL", "").strip()
+                    if os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+                    else ""
+                )
+                + (
+                    ",https://" + os.getenv("VERCEL_URL", "").strip()
+                    if os.getenv("VERCEL_URL")
+                    else ""
+                )
             ).split(",")
             if o.strip()
         ]

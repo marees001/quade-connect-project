@@ -1,8 +1,9 @@
 import os
 import socket
+import tempfile
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -13,7 +14,11 @@ from app.core.config import settings
 Base = declarative_base()
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
-_SQLITE_PATH = Path("/tmp/quade_connect.db") if os.getenv("VERCEL") else (BACKEND_DIR / "quade_connect.db")
+_SQLITE_PATH = (
+    Path(tempfile.gettempdir()) / "quade_connect.db"
+    if os.getenv("VERCEL")
+    else (BACKEND_DIR / "quade_connect.db")
+)
 DEFAULT_SQLITE_URL = f"sqlite:///{_SQLITE_PATH.as_posix()}"
 DEFAULT_ASYNC_PG_URL = "postgresql+asyncpg://quade_user:quade_pass@localhost:5432/quade_db"
 
@@ -34,12 +39,27 @@ def _to_sync_url(url: str) -> str:
     return url
 
 
-def _to_async_url(url: str) -> str:
+def _to_async_url(url: str) -> tuple[str, dict]:
     if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql+asyncpg://", 1)
-    if url.startswith("postgresql://"):
-        return url.replace("postgresql://", "postgresql+asyncpg://", 1)
-    return url
+        url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif url.startswith("postgresql://"):
+        url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+    parsed = urlparse(url)
+    query_items = parse_qsl(parsed.query, keep_blank_values=True)
+    connect_args: dict = {}
+    filtered = []
+    for k, v in query_items:
+        lk = k.lower()
+        if lk == "sslmode":
+            if v.lower() in ("require", "verify-ca", "verify-full"):
+                connect_args["ssl"] = "require"
+        elif lk == "channel_binding":
+            continue
+        else:
+            filtered.append((k, v))
+    clean_url = urlunparse(parsed._replace(query=urlencode(filtered)))
+    return clean_url, connect_args
 
 
 ENV_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
@@ -72,12 +92,15 @@ except Exception:
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # Async PostgreSQL + pgvector engine (postgresql+asyncpg)
-ASYNC_DATABASE_URL = _to_async_url(RAW_DATABASE_URL) if "postgresql" in RAW_DATABASE_URL else DEFAULT_ASYNC_PG_URL
+ASYNC_DATABASE_URL, _ASYNC_CONNECT_ARGS = (
+    _to_async_url(RAW_DATABASE_URL) if "postgresql" in RAW_DATABASE_URL else (DEFAULT_ASYNC_PG_URL, {})
+)
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
-    pool_size=20,
-    max_overflow=10,
+    pool_size=5 if os.getenv("VERCEL") else 20,
+    max_overflow=5 if os.getenv("VERCEL") else 10,
     pool_pre_ping=True,
+    connect_args=_ASYNC_CONNECT_ARGS,
 )
 
 

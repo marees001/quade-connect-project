@@ -63,7 +63,9 @@ def calendar_oauth_callback(
 ):
     """OAuth2 callback: verify CSRF state, exchange code, encrypt tokens, redirect to UI."""
     prov = _validate_provider(provider)
-    frontend_url = os.getenv("FRONTEND_URL", "http://127.0.0.1:3000").rstrip("/")
+    vercel_host = (os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL") or "").strip()
+    default_frontend = f"https://{vercel_host}" if vercel_host else "http://127.0.0.1:3000"
+    frontend_url = os.getenv("FRONTEND_URL", default_frontend).rstrip("/")
     redirect_base = f"{frontend_url}/dashboard/employee"
 
     if error or not code or not state:

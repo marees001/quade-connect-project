@@ -34,18 +34,30 @@ from app.api.v1.router import api_router
 
 # Initialize database tables and global multi-tenant ORM filters
 register_tenant_listeners()
-Base.metadata.create_all(bind=engine)
+try:
+    if "postgresql" in str(engine.url):
+        from sqlalchemy import text as _sa_text
+        try:
+            with engine.begin() as _conn:
+                _conn.execute(_sa_text("CREATE EXTENSION IF NOT EXISTS vector"))
+        except Exception:
+            pass
+    Base.metadata.create_all(bind=engine)
+except Exception as _db_init_exc:
+    print(f"[STARTUP WARNING] Base.metadata.create_all skipped/failed: {_db_init_exc}")
 
 def _ensure_phase9_columns() -> None:
-    """Idempotently add Phase 9 columns (e.g., users.error_count) on existing databases."""
+    """Idempotently add newer User columns (error_count, timezone) on existing databases."""
     from sqlalchemy import inspect as sa_inspect, text
     try:
         insp = sa_inspect(engine)
         if "users" in insp.get_table_names():
             cols = {c["name"] for c in insp.get_columns("users")}
-            if "error_count" not in cols:
-                with engine.begin() as conn:
+            with engine.begin() as conn:
+                if "error_count" not in cols:
                     conn.execute(text("ALTER TABLE users ADD COLUMN error_count INTEGER NOT NULL DEFAULT 0"))
+                if "timezone" not in cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN timezone VARCHAR(64) NOT NULL DEFAULT 'UTC'"))
     except Exception:
         pass
 
@@ -142,7 +154,10 @@ def _seed_phase1_demo_data(db, admin: User) -> None:
 
     db.commit()
 
-seed_initial_data()
+try:
+    seed_initial_data()
+except Exception as _seed_exc:
+    print(f"[STARTUP WARNING] seed_initial_data skipped/failed: {_seed_exc}")
 
 if settings.SENTRY_DSN:
     sentry_sdk.init(
@@ -295,7 +310,9 @@ def detailed_healthcheck():
 
 @app.on_event("startup")
 async def _start_calendar_push_scheduler() -> None:
-    """Isolated 15-minute one-way calendar push sync loop."""
+    """Isolated 15-minute one-way calendar push sync loop (disabled on serverless Vercel)."""
+    if os.getenv("VERCEL"):
+        return
     import asyncio
     from app.services.calendar_sync_service import sync_all_active_connections
 

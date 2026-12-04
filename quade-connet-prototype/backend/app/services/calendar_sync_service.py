@@ -41,8 +41,22 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _default_public_base_url(fallback: str) -> str:
+    vercel_host = (
+        os.getenv("VERCEL_PROJECT_PRODUCTION_URL")
+        or os.getenv("VERCEL_URL")
+        or ""
+    ).strip()
+    if vercel_host:
+        return f"https://{vercel_host}" if not vercel_host.startswith("http") else vercel_host.rstrip("/")
+    return fallback
+
+
 def _get_oauth_config(provider: str) -> Dict[str, str]:
-    backend_url = os.getenv("BACKEND_PUBLIC_URL", "http://127.0.0.1:8000").rstrip("/")
+    backend_url = os.getenv(
+        "BACKEND_PUBLIC_URL",
+        _default_public_base_url("http://127.0.0.1:8000"),
+    ).rstrip("/")
     if provider == "google":
         return {
             "client_id": os.getenv("GOOGLE_CALENDAR_CLIENT_ID", ""),
