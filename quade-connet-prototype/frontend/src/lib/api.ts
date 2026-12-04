@@ -103,7 +103,7 @@ export async function apiFetch<T>(
       return await fetch(`${API_BASE}${endpoint}`, { ...options, headers })
     } catch {
       throw new Error(
-        'Unable to reach backend API (http://127.0.0.1:8000). Ensure the backend server is running.'
+        `Unable to reach backend API (${API_BASE}). Ensure the backend server is running and CORS allows this origin.`
       )
     }
   }
@@ -138,7 +138,7 @@ export async function apiFetch<T>(
 
     if (!detailMessage && res.status >= 500) {
       throw new Error(
-        'Backend API server is offline (http://127.0.0.1:8000). Start the backend server and retry.'
+        `Backend API server error (${API_BASE}). Check backend logs and retry.`
       )
     }
 

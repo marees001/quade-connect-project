@@ -198,10 +198,11 @@ async def global_exception_handler(request: Request, exc: Exception):
         content={"detail": "Internal server error. Please contact support."},
     )
 
-# CORS Middleware (explicit dev/prod origins only; no wildcards)
+# CORS Middleware (explicit dev/prod origins + Vercel app subdomains)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,
+    allow_origin_regex=os.getenv("CORS_ORIGIN_REGEX", r"^https://[a-zA-Z0-9-]+\.vercel\.app$"),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
