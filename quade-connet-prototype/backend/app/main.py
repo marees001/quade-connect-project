@@ -26,7 +26,7 @@ from app.models.column_value import ColumnValue
 from app.models.channel import Channel
 from app.models.message import Message
 import app.models  # noqa: F401 - register all ORM models before create_all
-from app.models.project import Customer, Project, ProjectMember, ProjectPriority, ProjectRole, ProjectStatus
+from app.models.project import Customer, CustomerUser, Project, ProjectMember, ProjectPriority, ProjectRole, ProjectStatus
 from app.models.document import Document, DocumentVersion, UploadStatus
 from app.models.rbac import Permission, Role, RolePermission, UserRoleAssignment
 from app.models.operations import Drawing, DrawingRevision, RateHistory, WorkOrder
@@ -168,22 +168,51 @@ def _seed_phase1_demo_data(db, admin: User) -> None:
         ("Acme Client", "client@quade.io", "+19876543215", "client123", UserRole.CLIENT),
     ]
     for u_name, u_email, u_phone, u_pass, u_role in default_role_accounts:
-        if not db.query(User).filter(User.email == u_email).first():
+        existing_user = db.query(User).filter(User.email == u_email).first()
+        if not existing_user:
             if db.query(User).filter(User.phone == u_phone).first():
                 continue
-            db.add(
-                User(
-                    id=_seed_user_id(u_email),
-                    name=u_name,
-                    email=u_email,
-                    phone=u_phone,
-                    password_hash=get_password_hash(u_pass),
-                    role=u_role,
-                    organization_id=admin.organization_id,
-                    is_verified=True,
-                    is_active=True,
-                )
+            existing_user = User(
+                id=_seed_user_id(u_email),
+                name=u_name,
+                email=u_email,
+                phone=u_phone,
+                password_hash=get_password_hash(u_pass),
+                role=u_role,
+                organization_id=admin.organization_id,
+                is_verified=True,
+                is_active=True,
             )
+            db.add(existing_user)
+            db.flush()
+
+        role_obj = roles_by_name.get(u_role.value)
+        if role_obj and not (
+            db.query(UserRoleAssignment)
+            .filter(UserRoleAssignment.user_id == existing_user.id, UserRoleAssignment.role_id == role_obj.id)
+            .first()
+        ):
+            db.add(UserRoleAssignment(user_id=existing_user.id, role_id=role_obj.id))
+
+        if u_role == UserRole.CLIENT:
+            cust = db.query(Customer).filter(Customer.customer_code == "ACME-001").first()
+            if not cust:
+                cust = Customer(
+                    id=_seed_user_id("customer.acme-001"),
+                    name="Acme Architectural Corp",
+                    customer_code="ACME-001",
+                    email="client@quade.io",
+                    phone="+19876543215",
+                    status="ACTIVE",
+                )
+                db.add(cust)
+                db.flush()
+            if not (
+                db.query(CustomerUser)
+                .filter(CustomerUser.customer_id == cust.id, CustomerUser.user_id == existing_user.id)
+                .first()
+            ):
+                db.add(CustomerUser(customer_id=cust.id, user_id=existing_user.id))
 
     db.commit()
 

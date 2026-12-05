@@ -24,8 +24,12 @@
   - Category / Role enforcement preventing cross-role privilege escalation.
   - **1-Click Demo Logins:**
     - 👑 **Admin:** `admin@quade.io` or `+19876543210` / `admin123`
-    - 💼 **Team Member:** `sarah@quade.io` or `+19876543211` / `user123`
-    - 🌐 **Client Portal:** `client@acmecorp.com` or `+19876543212` / `client123`
+    - 🧭 **Product Engineer:** `pe@quade.io` or `+19876543212` / `pe123456`
+    - 👥 **Team Lead:** `teamlead@quade.io` or `+19876543216` / `lead123456`
+    - 📋 **Project Manager:** `pm@quade.io` or `+19876543211` / `pm123456`
+    - 🛠️ **Common Engineer:** `engineer@quade.io` or `+19876543213` / `eng123456`
+    - ✅ **QC Reviewer:** `qc@quade.io` or `+19876543214` / `qc123456`
+    - 🌐 **Client Portal:** `client@quade.io` or `+19876543215` / `client123`
 
 ### 3. Configurable Monday.com-Grade Dynamic Board Engine
 - **Multiple Board Profiles:** Internal Engineering Roadmap vs. Client Portal Deliverables Tracker.

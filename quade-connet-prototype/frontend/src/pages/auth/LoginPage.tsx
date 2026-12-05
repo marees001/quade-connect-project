@@ -514,9 +514,43 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-4 text-center text-[11px] text-slate-500 font-mono">
-            Default Admin: admin@quade.io / admin123
-          </p>
+          <div className="mt-5 rounded-xl border border-slate-800/80 bg-slate-900/60 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Role Demo Credentials (Click to Auto-Fill)
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-1.5 text-[11px] font-mono">
+              {[
+                { label: 'Admin', email: 'admin@quade.io', pass: 'admin123', tab: 'USER' as const },
+                { label: 'Product Engineer', email: 'pe@quade.io', pass: 'pe123456', tab: 'USER' as const },
+                { label: 'Team Lead', email: 'teamlead@quade.io', pass: 'lead123456', tab: 'USER' as const },
+                { label: 'Project Manager', email: 'pm@quade.io', pass: 'pm123456', tab: 'USER' as const },
+                { label: 'Common Engineer', email: 'engineer@quade.io', pass: 'eng123456', tab: 'USER' as const },
+                { label: 'QC Reviewer', email: 'qc@quade.io', pass: 'qc123456', tab: 'USER' as const },
+                { label: 'Client Portal', email: 'client@quade.io', pass: 'client123', tab: 'CLIENT' as const },
+              ].map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(acc.tab);
+                    setLoginMethod('email');
+                    setValue('inputType', 'email');
+                    setValue('email', acc.email, { shouldValidate: true });
+                    setValue('password', acc.pass, { shouldValidate: true });
+                    setServerError(null);
+                  }}
+                  className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/60 hover:bg-indigo-500/15 border border-slate-800/70 hover:border-indigo-500/40 text-left transition"
+                >
+                  <span className="font-sans font-semibold text-slate-300">{acc.label}</span>
+                  <span className="text-slate-400 truncate">
+                    {acc.email} / <span className="text-indigo-400">{acc.pass}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="mt-4 text-center text-xs text-slate-400">
             Need an account?{' '}
