@@ -55,7 +55,14 @@ class Settings(BaseModel):
 
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
-        custom_url = os.getenv("DATABASE_URL")
+        custom_url = (
+            os.getenv("DATABASE_URL")
+            or os.getenv("POSTGRES_URL")
+            or os.getenv("NEON_DATABASE_URL")
+            or os.getenv("DB_POSTGRES_URL")
+            or os.getenv("DB_URL")
+            or os.getenv("STORAGE_URL")
+        )
         if custom_url:
             if custom_url.startswith("postgres://"):
                 return custom_url.replace("postgres://", "postgresql://", 1)

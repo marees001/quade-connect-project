@@ -162,6 +162,7 @@ def _seed_phase1_demo_data(db, admin: User) -> None:
     default_role_accounts = [
         ("Sarah Jenkins", "pm@quade.io", "+19876543211", "pm123456", UserRole.PROJECT_MANAGER),
         ("David Chen", "pe@quade.io", "+19876543212", "pe123456", UserRole.PRODUCT_ENGINEER),
+        ("Elena Rostova", "teamlead@quade.io", "+19876543216", "lead123456", UserRole.TEAM_LEAD),
         ("Alex Rivera", "engineer@quade.io", "+19876543213", "eng123456", UserRole.ENGINEER),
         ("Priya Nair", "qc@quade.io", "+19876543214", "qc123456", UserRole.QC_REVIEWER),
         ("Acme Client", "client@quade.io", "+19876543215", "client123", UserRole.CLIENT),

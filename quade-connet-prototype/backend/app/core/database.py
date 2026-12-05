@@ -62,7 +62,15 @@ def _to_async_url(url: str) -> tuple[str, dict]:
     return clean_url, connect_args
 
 
-ENV_DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+ENV_DATABASE_URL = (
+    os.getenv("DATABASE_URL")
+    or os.getenv("POSTGRES_URL")
+    or os.getenv("NEON_DATABASE_URL")
+    or os.getenv("DB_POSTGRES_URL")
+    or os.getenv("DB_URL")
+    or os.getenv("STORAGE_URL")
+    or ""
+).strip()
 RAW_DATABASE_URL = ENV_DATABASE_URL or DEFAULT_ASYNC_PG_URL
 SYNC_DATABASE_URL = _to_sync_url(RAW_DATABASE_URL)
 
