@@ -9,7 +9,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
-from app.core.config import settings
+from app.core.config import _discover_database_url, settings
 
 Base = declarative_base()
 
@@ -62,19 +62,11 @@ def _to_async_url(url: str) -> tuple[str, dict]:
     return clean_url, connect_args
 
 
-ENV_DATABASE_URL = (
-    os.getenv("DATABASE_URL")
-    or os.getenv("POSTGRES_URL")
-    or os.getenv("NEON_DATABASE_URL")
-    or os.getenv("DB_POSTGRES_URL")
-    or os.getenv("DB_URL")
-    or os.getenv("STORAGE_URL")
-    or ""
-).strip()
+ENV_DATABASE_URL = _discover_database_url()
 RAW_DATABASE_URL = ENV_DATABASE_URL or DEFAULT_ASYNC_PG_URL
 SYNC_DATABASE_URL = _to_sync_url(RAW_DATABASE_URL)
 
-# Primary PostgreSQL sync engine (pool_size=20, max_overflow=10, pool_pre_ping=True)
+# Primary PostgreSQL sync engine
 # Falls back cleanly to local SQLite in offline dev/test environments when PostgreSQL is unavailable.
 try:
     if "postgresql" in SYNC_DATABASE_URL:
@@ -85,16 +77,17 @@ try:
             raise ConnectionError("PostgreSQL port unreachable")
         engine = create_engine(
             SYNC_DATABASE_URL,
-            pool_size=20,
-            max_overflow=10,
+            pool_size=3 if os.getenv("VERCEL") else 20,
+            max_overflow=5 if os.getenv("VERCEL") else 10,
             pool_pre_ping=True,
-            connect_args={"connect_timeout": 2},
+            connect_args={"connect_timeout": 15 if ENV_DATABASE_URL else 2},
         )
         with engine.connect():
             pass
     else:
         engine = create_engine(SYNC_DATABASE_URL, connect_args={"check_same_thread": False})
-except Exception:
+except Exception as _pg_exc:
+    print(f"[DB WARNING] PostgreSQL connection failed ({_pg_exc}); falling back to SQLite.")
     engine = create_engine(DEFAULT_SQLITE_URL, connect_args={"check_same_thread": False})
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

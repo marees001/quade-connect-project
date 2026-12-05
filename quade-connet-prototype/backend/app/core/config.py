@@ -19,6 +19,28 @@ def _load_dotenv() -> None:
 
 _load_dotenv()
 
+def _discover_database_url() -> str:
+    explicit_keys = (
+        "DATABASE_URL",
+        "POSTGRES_URL",
+        "STORAGE_DATABASE_URL",
+        "STORAGE_POSTGRES_URL",
+        "STORAGE_URL",
+        "NEON_DATABASE_URL",
+        "DB_DATABASE_URL",
+        "DB_POSTGRES_URL",
+        "DB_URL",
+    )
+    for k in explicit_keys:
+        val = (os.getenv(k) or "").strip()
+        if val.startswith(("postgres://", "postgresql://", "postgresql+asyncpg://", "sqlite:")):
+            return val
+    for k, v in os.environ.items():
+        if k.endswith(("_DATABASE_URL", "_POSTGRES_URL")) and v.strip().startswith(("postgres://", "postgresql://")):
+            return v.strip()
+    return ""
+
+
 APP_ENV = os.getenv("APP_ENV", "development")
 _INSECURE_DEV_SECRET = "dev-only-insecure-secret-change-me"
 
@@ -55,14 +77,7 @@ class Settings(BaseModel):
 
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
-        custom_url = (
-            os.getenv("DATABASE_URL")
-            or os.getenv("POSTGRES_URL")
-            or os.getenv("NEON_DATABASE_URL")
-            or os.getenv("DB_POSTGRES_URL")
-            or os.getenv("DB_URL")
-            or os.getenv("STORAGE_URL")
-        )
+        custom_url = _discover_database_url()
         if custom_url:
             if custom_url.startswith("postgres://"):
                 return custom_url.replace("postgres://", "postgresql://", 1)
@@ -89,8 +104,13 @@ class Settings(BaseModel):
     # Object storage (S3 primary; MinIO locally via S3_ENDPOINT_URL)
     STORAGE_PROVIDER: str = os.getenv("STORAGE_PROVIDER", "s3")
     S3_ENDPOINT_URL: str = os.getenv("S3_ENDPOINT_URL", "")
-    S3_BUCKET: str = os.getenv("S3_BUCKET", "quade-dev-files")
-    S3_REGION: str = os.getenv("S3_REGION") or os.getenv("AWS_REGION", "ap-south-1")
+    S3_BUCKET: str = os.getenv("S3_BUCKET") or os.getenv("AWS_S3_BUCKET") or "quadeconnectbucket"
+    S3_REGION: str = (
+        os.getenv("S3_REGION")
+        or os.getenv("AWS_S3_REGION")
+        or os.getenv("AWS_REGION")
+        or "eu-north-1"
+    )
     S3_ACCESS_KEY: str = os.getenv("S3_ACCESS_KEY") or os.getenv("AWS_ACCESS_KEY_ID", "")
     S3_SECRET_KEY: str = os.getenv("S3_SECRET_KEY") or os.getenv("AWS_SECRET_ACCESS_KEY", "")
     UPLOAD_MAX_BYTES: int = int(os.getenv("UPLOAD_MAX_BYTES", str(2 * 1024 ** 3)))
