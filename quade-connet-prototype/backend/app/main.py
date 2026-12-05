@@ -63,6 +63,11 @@ def _ensure_phase9_columns() -> None:
 
 _ensure_phase9_columns()
 
+def _seed_user_id(email: str) -> str:
+    import uuid as _uuid
+    return str(_uuid.uuid5(_uuid.NAMESPACE_DNS, f"quade.seed.{email.lower()}"))
+
+
 def seed_initial_data():
     db = SessionLocal()
     try:
@@ -70,6 +75,7 @@ def seed_initial_data():
         admin = db.query(User).filter(User.email == "admin@quade.io").first()
         if not admin:
             admin = User(
+                id=_seed_user_id("admin@quade.io"),
                 name="Marcus Vance",
                 email="admin@quade.io",
                 phone="+19876543210",
@@ -151,6 +157,32 @@ def _seed_phase1_demo_data(db, admin: User) -> None:
             RateHistory(role_name="Field installer", hourly_rate=40.0, budget_hours=96.0, effective_from=eff, created_by=admin.id),
         ]
         db.add_all(rates)
+
+    # Seed default verified accounts for every core role idempotently
+    default_role_accounts = [
+        ("Sarah Jenkins", "pm@quade.io", "+19876543211", "pm123456", UserRole.PROJECT_MANAGER),
+        ("David Chen", "pe@quade.io", "+19876543212", "pe123456", UserRole.PRODUCT_ENGINEER),
+        ("Alex Rivera", "engineer@quade.io", "+19876543213", "eng123456", UserRole.ENGINEER),
+        ("Priya Nair", "qc@quade.io", "+19876543214", "qc123456", UserRole.QC_REVIEWER),
+        ("Acme Client", "client@quade.io", "+19876543215", "client123", UserRole.CLIENT),
+    ]
+    for u_name, u_email, u_phone, u_pass, u_role in default_role_accounts:
+        if not db.query(User).filter(User.email == u_email).first():
+            if db.query(User).filter(User.phone == u_phone).first():
+                continue
+            db.add(
+                User(
+                    id=_seed_user_id(u_email),
+                    name=u_name,
+                    email=u_email,
+                    phone=u_phone,
+                    password_hash=get_password_hash(u_pass),
+                    role=u_role,
+                    organization_id=admin.organization_id,
+                    is_verified=True,
+                    is_active=True,
+                )
+            )
 
     db.commit()
 
