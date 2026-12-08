@@ -194,10 +194,29 @@ async def client_submit_project(
         if not f.filename:
             continue
         safe_name = re.sub(r"[^a-zA-Z0-9._-]", "_", f.filename)
-        file_path = os.path.join(proj_dir, f"{uuid.uuid4().hex[:8]}_{safe_name}")
+        unique_name = f"{uuid.uuid4().hex[:8]}_{safe_name}"
+        file_path = os.path.join(proj_dir, unique_name)
         content = await f.read()
         with open(file_path, "wb") as out:
             out.write(content)
+
+        object_key = file_path
+        bucket_name = S3_BUCKET_NAME
+        try:
+            from app.services import s3_presign
+
+            s3_client, resolved_bucket = s3_presign._get_s3_client()
+            s3_key = f"projects/{project.id}/intake/{unique_name}"
+            s3_client.put_object(
+                Bucket=resolved_bucket,
+                Key=s3_key,
+                Body=content,
+                ContentType=f.content_type or "application/octet-stream",
+            )
+            object_key = s3_key
+            bucket_name = resolved_bucket
+        except Exception:
+            pass
 
         doc = Document(
             project_id=project.id,
@@ -213,8 +232,8 @@ async def client_submit_project(
         ver = DocumentVersion(
             document_id=doc.id,
             version_number=1,
-            object_key=file_path,
-            bucket=S3_BUCKET_NAME,
+            object_key=object_key,
+            bucket=bucket_name,
             mime_type=f.content_type or "application/octet-stream",
             size_bytes=len(content),
             upload_status=UploadStatus.UPLOADED,

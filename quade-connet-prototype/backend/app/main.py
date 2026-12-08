@@ -319,7 +319,12 @@ def detailed_healthcheck():
                 }
             except Exception:
                 pool_info = {}
-        checks["database"] = {"status": "healthy", **pool_info}
+        checks["database"] = {
+            "status": "healthy",
+            "dialect": engine.dialect.name,
+            "persistent": engine.dialect.name != "sqlite",
+            **pool_info,
+        }
     except Exception as exc:
         overall_ok = False
         checks["database"] = {"status": "unhealthy", "error": str(exc)[:200]}
